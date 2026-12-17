@@ -1,6 +1,6 @@
 {
   "analysis": "成员B：casual/registered 的 NB2 计数回归",
-  "generated_at": "2026-12-17T10:40:23",
+  "generated_at": "2026-12-17T11:28:58",
   "data": {
     "path": "hour_clean.csv",
     "rows": 17379,
@@ -39,6 +39,12 @@
   },
   "link": "log",
   "nb2_variance": "Var(Y)=mu+alpha*mu^2",
+  "hac": {
+    "cov_type": "hac",
+    "maxlags_rows": 24,
+    "note": "24 是按观测顺序的 24 阶滞后，不是精确的 24 个自然小时；缺时会使部分 24 行间隔超过 24 小时。按时间戳精确配对的 1 小时、24 小时残差相关见 残差诊断.csv。"
+  },
+  "model_selection_note": "最终选择主要依据训练/验证集的 AIC、BIC、嵌套 LR 和验证 MAE。开发过程中曾查看测试集上的 M1/M2 对照，因此测试期不是完全盲测，最终测试指标可能略有探索性乐观偏差。",
   "models": {
     "casual": {
       "formula": "yr + C(mnth) + workingday + holiday + C(weather3) + temp10 + hum10 + wind10 + humidity_zero + C(hr) + workingday:C(hr)",

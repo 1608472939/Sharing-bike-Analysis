@@ -14,16 +14,11 @@ import csv
 import json
 import math
 import re
-import sys
 import warnings
 from datetime import datetime
 from pathlib import Path
 
-# 本机核对环境使用的工作区依赖目录；正式仓库中安装 requirements 后可忽略。
 ROOT = Path(__file__).resolve().parents[1]
-for _dep in (ROOT.parent / ".pydeps", ROOT / ".pydeps"):
-    if _dep.exists():
-        sys.path.insert(0, str(_dep))
 
 import matplotlib
 
@@ -84,12 +79,6 @@ def resolve_data(explicit: str | None) -> Path:
     candidates = [
         ROOT / "data" / "hour_clean.csv",
         ROOT.parent / "成员A" / "data" / "hour_clean.csv",
-        ROOT.parent
-        / "repo_sharing_bike"
-        / "Sharing-bike-Analysis-main"
-        / "成员A"
-        / "data"
-        / "hour_clean.csv",
         ROOT.parent / "bike+sharing+dataset" / "hour.csv",
     ]
     for path in candidates:
@@ -493,7 +482,8 @@ def fit_final_and_predict(d: pd.DataFrame, fits):
                 }
             )
 
-        # 主表采用 Newey-West HAC(24) 标准误，允许误差在 24 小时（一天）内相关；
+        # 主表采用 Newey-West HAC(24) 标准误。这里的 24 是按观测顺序的 24 阶滞后，
+        # 不是精确的 24 个自然小时；缺时会让部分“24 行”跨越超过 24 小时。
         # 同时保留按日期聚类的标准误，供稳健性比较。点估计仍来自 NB2 profile 拟合。
         ci_hac = res_hac.conf_int(alpha=0.05)
         for term in res.params.index:
@@ -841,8 +831,25 @@ def test_period_sensitivity(pred_test: pd.DataFrame) -> None:
     )
 
 
+def clock_lag_correlation(
+    q: np.ndarray, timestamps: pd.Series, hours: int
+) -> tuple[float, int]:
+    """按时间戳精确配对：当前时刻与 t-hours 时刻的残差相关。"""
+    series = pd.Series(q, index=pd.to_datetime(timestamps)).sort_index()
+    lagged = series.shift(freq=pd.Timedelta(hours=hours)).rename("lagged")
+    pair = series.to_frame("current").join(lagged, how="inner").dropna()
+    return float(pair["current"].corr(pair["lagged"])), int(len(pair))
+
+
 def residual_diagnostics(final_fits, d: pd.DataFrame) -> pd.DataFrame:
     fit_mask = (d["train"] | d["valid"]).to_numpy()
+    fit_timestamps = d.loc[fit_mask, "timestamp"].reset_index(drop=True)
+    # 按观测顺序相隔 24 行，与按时间戳精确相隔 24 小时不是同一件事；
+    # 缺时会拉长前者的实际时间间隔。
+    row_gap_hours = (
+        fit_timestamps.iloc[24:].to_numpy()
+        - fit_timestamps.iloc[:-24].to_numpy()
+    ) / np.timedelta64(1, "h")
     rows = []
     fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.8))
     for ax, target in zip(axes, TARGETS):
@@ -866,6 +873,8 @@ def residual_diagnostics(final_fits, d: pd.DataFrame) -> pd.DataFrame:
         ax.set_xlabel("标准正态理论分位数")
         ax.set_ylabel("随机分位残差")
         ax.grid(alpha=0.16)
+        clock1, clock1_pairs = clock_lag_correlation(q, fit_timestamps, 1)
+        clock24, clock24_pairs = clock_lag_correlation(q, fit_timestamps, 24)
         rows.append(
             {
                 "target": target,
@@ -873,8 +882,15 @@ def residual_diagnostics(final_fits, d: pd.DataFrame) -> pd.DataFrame:
                 "sd": float(q.std(ddof=1)),
                 "skew": float(stats.skew(q)),
                 "kurtosis": float(stats.kurtosis(q)),
-                "lag1_acf": float(np.corrcoef(q[:-1], q[1:])[0, 1]),
-                "lag24_acf": float(np.corrcoef(q[:-24], q[24:])[0, 1]),
+                "row_lag1_acf": float(np.corrcoef(q[:-1], q[1:])[0, 1]),
+                "row_lag24_acf": float(np.corrcoef(q[:-24], q[24:])[0, 1]),
+                "clock_lag1_acf": clock1,
+                "clock_lag24_acf": clock24,
+                "row_lag24_pairs": int(len(q) - 24),
+                "row_lag24_exact24h_pairs": int((row_gap_hours == 24).sum()),
+                "row_lag24_nonexact_pairs": int((row_gap_hours != 24).sum()),
+                "clock_lag1_pairs": clock1_pairs,
+                "clock_lag24_pairs": clock24_pairs,
             }
         )
     fig.suptitle("NB2 随机分位残差 QQ 图（拟合期）", y=1.02)
@@ -956,6 +972,12 @@ def write_metadata(
         },
         "link": "log",
         "nb2_variance": "Var(Y)=mu+alpha*mu^2",
+        "hac": {
+            "cov_type": "hac",
+            "maxlags_rows": 24,
+            "note": "24 是按观测顺序的 24 阶滞后，不是精确的 24 个自然小时；缺时会使部分 24 行间隔超过 24 小时。按时间戳精确配对的 1 小时、24 小时残差相关见 残差诊断.csv。",
+        },
+        "model_selection_note": "最终选择主要依据训练/验证集的 AIC、BIC、嵌套 LR 和验证 MAE。开发过程中曾查看测试集上的 M1/M2 对照，因此测试期不是完全盲测，最终测试指标可能略有探索性乐观偏差。",
         "models": {},
     }
     for target in TARGETS:

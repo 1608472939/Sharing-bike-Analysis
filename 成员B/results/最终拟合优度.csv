@@ -1,0 +1,3 @@
+﻿target,target_name,model,formula,alpha,null_alpha,n_fit,n_test,n_params,pearson_df,deviance_df,pseudo_r2,aic,bic
+casual,散客,M2,yr + C(mnth) + workingday + holiday + C(weather3) + temp10 + hum10 + wind10 + humidity_zero + C(hr) + workingday:C(hr),0.22108445910296512,1.8334698660722981,15211,2168,67,1.192530810324394,1.1463349497917195,0.21213799301624103,107605.43134595352,108116.62621261741
+registered,注册用户,M2,yr + C(mnth) + workingday + holiday + C(weather3) + temp10 + hum10 + wind10 + humidity_zero + C(hr) + workingday:C(hr),0.08449472076805503,1.1718091370917563,15211,2168,67,1.0906690580338338,1.0746068337111698,0.21875369893406194,142711.53361458762,143222.7284812515

@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>骑行需求实验室</title>
+<style>
+body{background:#f2f5f3;color:#123939;font:16px/1.7 system-ui;margin:4% auto;width:min(1100px,92%)}
+header,section,article{padding:22px;border-radius:17px;background:white;margin:14px 0;overflow:auto}
+header{background:#103d40;color:white;padding:32px}small{color:#85dfc3;letter-spacing:2px}
+h1,h2,p{margin:6px 0}button,select,input{accent-color:#007c73;border:0;border-radius:7px;background:#e4efea;padding:9px;color:inherit;font:inherit;cursor:pointer}
+button:hover,button.active{background:#00766b;color:white}label{display:inline-grid;margin:8px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}
+strong{font-size:30px;display:block;color:#00766b}img{width:100%}td,th{white-space:nowrap;text-align:right;padding:7px;border-bottom:1px solid #dde6df}table{width:100%;font-size:14px}
+</style>
+<header><small>WASHINGTON DC　 /　2011 — 2012</small><h1>共享单车 · 小时需求实验室</h1>观察用车节律，筛选备车与推广时段</header>
+<nav></nav>
+<main>
+<div><section><h2>模拟一个小时</h2><button onclick="preset(8,1)">工作日早高峰</button> <button onclick="preset(14,0)">休息日下午</button> <button onclick="preset(17,1,3)">雨雪晚高峰</button><form></form>
+气象值采用 UCI 归一化尺度 × 100。月份仅影响扩展模型。预设为假想情景。</section>
+<div id="cards"></div><section id="tip"></section></div>
+<div hidden><section><h2>从原始记录到建模样本</h2>731 天共 17,379 条有效记录。165 个缺失小时未补零，22 条零湿度记录保留并标记。按日期与小时查重，逐行核验两类租赁量之和。极端需求保留。天气 3、4 合并。<p><a href="../成员A/results/探索分析.html">打开成员 A 的完整探索分析</a></p></section>
+<section id="plots"></section></div>
+<div hidden><section><h2>二分类逻辑回归</h2>训练至 2012 年 6 月，以各目标训练期上四分位数为界。第三季度按 F1 选择模型与概率阈值，第四季度留出评估（查看首轮结果后扩大阈值搜索范围）。基础模型使用钟点、工作日、天气、温湿度、风速和零湿度标记。扩展模型加入月份及工作日与钟点的交互。<div id="scores"></div></section>
+<section><h2>条件优势比</h2>固定其余变量，OR 大于 1 表示达到高需求标准的赔率上升。气象项每次增加 0.1，湿度比较限非零范围。<div id="odds"></div><a href="results/系数.csv">全部系数</a> · <a href="results/测试预测.csv">逐小时预测</a></section></div>
+<div hidden><section><h2>租赁次数回归 · 成员 B</h2><div id="reg">尚未接入成员 B 的计数模型。可在此加载本地结果表（UTF-8 CSV）。</div><input type=file accept=".csv" onchange="loadTable(this.files[0])"></section></div>
+</main>
+<footer>数据来源 · Fanaee-T (2013) / UCI Bike Sharing / CC BY 4.0　历史情景分析，无法估计促销增量。</footer>
+<script>
+const [models,rows]=DATA_HERE
+const q=s=>document.querySelector(s)
+q('nav').innerHTML=['情景预测','数据探索','分类评估','次数回归'].map((s,i)=>'<button onclick="tab('+i+')">'+s+'</button>').join(' ')
+function tab(i){document.querySelectorAll('main>div').forEach((x,j)=>x.hidden=i!==j);document.querySelectorAll('nav button').forEach((x,j)=>x.className=i===j?'active':'')}
+tab(0)
+const range=(n,start)=>Array.from({length:n},(_,i)=>i+start)
+q('form').innerHTML=[['月份',range(12,1)],['小时',range(24,0)],['日型',['非工作日','工作日']],['天气',['晴或少云','雾或多云','雨雪']],['气温',60],['湿度',55],['风速',15]].map(([k,v])=>'<label>'+k+(typeof v==='number'?'<output>'+v+'</output><input type=range min=0 max=100 value='+v+'>':'<select>'+v.map(s=>'<option>'+s+'</option>').join('')+'</select>')+'</label>').join('')
+const controls=[...q('form').elements].filter(x=>x.tagName!='OUTPUT')
+function preset(h,w,r=1){[6,h,w,r-1].forEach((x,i)=>controls[i].selectedIndex=x);update()}
+function predict(m,h,w,r,temp,hum,wind,month){
+let x={intercept:1,work:w,mist:+(r===1),rain:+(r===2),temp:temp/10,humidity:hum/10,wind:wind/10,zero:+(!hum),['h'+h]:1,['w'+h]:w,['m'+month]:1}
+return 1/(1+Math.exp(-Object.entries(m.b).reduce((z,[k,b])=>z+b*(x[k]||0),0)))}
+function update(){
+const [month,h,w,r,t,u,v]=controls.map(x=>x.tagName==='SELECT'?x.selectedIndex:+x.value)
+document.querySelectorAll('output').forEach((x,i)=>x.value=[t,u,v][i])
+let flags=[]
+q('#cards').innerHTML=Object.entries(models).map(([k,m])=>{
+let p=predict(m,h,w,r,t,u,v,month+1),high=p>=m.t
+flags.push(high)
+return '<article>'+k+' ≥ '+(m.cut<1?(100*m.cut).toFixed(2)+'%':m.cut+' 次')+'<strong>'+(100*p).toFixed(1)+'%</strong>达标概率 · 阈值 '+Math.round(m.t*100)+'%<p>'+(high?'预测达标':'预测未达标')+'</p></article>'}).join('')
+q('#tip').textContent=(flags[1]?'建议检查通勤备车。':'')+(flags[0]&&flags[2]?'可列入散客推广试验候选。':'散客量与占比未同时达标。')+' 占比模型测试召回约 38%，仅供辅助。极端输入可能超出历史支持范围。'}
+q('form').oninput=update
+preset(8,1)
+function table(a){return '<table>'+a.map(row=>'<tr>'+row.map(v=>'<td>'+String(v).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</td>').join('')+'</tr>').join('')+'</table>'}
+let keys=Object.keys(rows[0]).filter(k=>k!='界值')
+q('#scores').innerHTML=table([keys,...rows.map(o=>keys.map(k=>typeof o[k]=='number'&&!Number.isInteger(o[k])?o[k].toFixed(3):o[k]))])
+q('#odds').innerHTML=table([['变量',...Object.keys(models)],...[['雨雪 vs 晴或少云','rain'],['气温','temp'],['湿度','humidity'],['风速','wind']].map(([s,k])=>[s,...Object.values(models).map(m=>Math.exp(m.b[k]).toFixed(3))])])
+q('#plots').innerHTML=['01_小时曲线','02_日型分布','03_天气分布','04_气象相关'].map(s=>'<img alt="'+s+'" src="../成员A/results/'+s+'.png">').join('')
+async function loadTable(f){if(f)q('#reg').innerHTML=table((await f.text()).trim().split(/\r?\n/).map(s=>s.split(',')))}
+</script></html>
+

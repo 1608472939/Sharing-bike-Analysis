@@ -77,8 +77,8 @@ def resolve_data(explicit: str | None) -> Path:
         return path
 
     candidates = [
-        ROOT / "data" / "hour_clean.csv",
         ROOT.parent / "成员A" / "data" / "hour_clean.csv",
+        ROOT / "data" / "hour_clean.csv",
         ROOT.parent / "bike+sharing+dataset" / "hour.csv",
     ]
     for path in candidates:

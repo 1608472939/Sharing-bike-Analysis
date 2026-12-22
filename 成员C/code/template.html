@@ -1,55 +1,69 @@
-<!doctype html><html lang="zh"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>骑行需求实验室</title>
-<style>
-body{background:#f2f5f3;color:#123939;font:16px/1.7 system-ui;margin:4% auto;width:min(1100px,92%)}
-header,section,article{padding:22px;border-radius:17px;background:white;margin:14px 0;overflow:auto}
-header{background:#103d40;color:white;padding:32px}small{color:#85dfc3;letter-spacing:2px}
-h1,h2,p{margin:6px 0}button,select,input{accent-color:#007c73;border:0;border-radius:7px;background:#e4efea;padding:9px;color:inherit;font:inherit;cursor:pointer}
-button:hover,button.active{background:#00766b;color:white}label{display:inline-grid;margin:8px}
-#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}
-strong{font-size:30px;display:block;color:#00766b}img{width:100%}td,th{white-space:nowrap;text-align:right;padding:7px;border-bottom:1px solid #dde6df}table{width:100%;font-size:14px}
-</style>
-<header><small>WASHINGTON DC　 /　2011 — 2012</small><h1>共享单车 · 小时需求实验室</h1>观察用车节律，筛选备车与推广时段</header>
-<nav></nav>
-<main>
-<div><section><h2>模拟一个小时</h2><button onclick="preset(8,1)">工作日早高峰</button> <button onclick="preset(14,0)">休息日下午</button> <button onclick="preset(17,1,3)">雨雪晚高峰</button><form></form>
-气象值采用 UCI 归一化尺度 × 100。月份仅影响扩展模型。预设为假想情景。</section>
-<div id="cards"></div><section id="tip"></section></div>
-<div hidden><section><h2>从原始记录到建模样本</h2>731 天共 17,379 条有效记录。165 个缺失小时未补零，22 条零湿度记录保留并标记。按日期与小时查重，逐行核验两类租赁量之和。极端需求保留。天气 3、4 合并。<p><a href="../成员A/results/探索分析.html">打开成员 A 的完整探索分析</a></p></section>
-<section id="plots"></section></div>
-<div hidden><section><h2>二分类逻辑回归</h2>训练至 2012 年 6 月，以各目标训练期上四分位数为界。第三季度按 F1 选择模型与概率阈值，第四季度留出评估（查看首轮结果后扩大阈值搜索范围）。基础模型使用钟点、工作日、天气、温湿度、风速和零湿度标记。扩展模型加入月份及工作日与钟点的交互。<div id="scores"></div></section>
-<section><h2>条件优势比</h2>固定其余变量，OR 大于 1 表示达到高需求标准的赔率上升。气象项每次增加 0.1，湿度比较限非零范围。<div id="odds"></div><a href="results/系数.csv">全部系数</a> · <a href="results/测试预测.csv">逐小时预测</a></section></div>
-<div hidden><section><h2>租赁次数回归 · 成员 B</h2><div id="reg">尚未接入成员 B 的计数模型。可在此加载本地结果表（UTF-8 CSV）。</div><input type=file accept=".csv" onchange="loadTable(this.files[0])"></section></div>
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>共享单车需求实验室 · 华盛顿特区</title>
+<style>{{style.css}}</style></head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg width="44" height="38" viewBox="0 0 50 36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="24" r="9"/><circle cx="39" cy="24" r="9"/><path d="M11 24 18 11H33L24 24H11M24 24 16 6M12 6H20M39 24 31 3H38"/></svg>共享单车需求实验室</div>
+<nav aria-label="主导航"><button>情景预测</button><button>数据探索</button><button>次数回归</button><button>分类评估</button></nav>
+<small>华盛顿特区　2011 – 2012</small>
+</div></header>
+<main class="wrap">
+<div class="panel">
+<div class="title"><h1>模拟一天的用车需求</h1>
+<div class="presets"><button data-preset="0">工作日早高峰</button><button data-preset="1">非工作日下午</button><button data-preset="2">雨雪晚高峰</button></div></div>
+<div class="layout">
+<section class="control"><h2>日历与天气</h2>
+<form id="controls">
+<div class="two"><label>年份<select id="yr"><option value="0">2011</option><option value="1" selected>2012</option></select></label><label>月份<select id="month"></select></label></div>
+<label>日型<select id="day"><option value="1">工作日</option><option value="0">非工作日（非节假日）</option><option value="2">节假日</option></select></label>
+<label>天气<select id="weather"><option value="1">晴或少云</option><option value="2">雾或多云</option><option value="3">雨雪（含强降水）</option></select></label>
+<div id="sliders"></div></form>
+<p class="muted">气象值均按 UCI 原始归一化尺度输入。预设采用同一组气象值，便于对照。</p>
+<p class="warn" id="warning"></p></section>
+<div class="right">
+<section class="chart">
+<div class="line"><h2>24 小时预计租赁量</h2><small>次 / 小时 · 负二项回归</small></div>
+<div class="legend"><span class="orange">● 散客</span><span class="teal">● 注册用户</span><span id="context"></span></div>
+<div id="plot"></div>
+<label class="time">时段 <input id="hour" type="range" min="0" max="23" value="8"><output id="clock" for="hour"></output></label>
+</section>
+<div id="metrics" aria-live="polite"></div>
+<section class="advice" id="advice"></section>
+</div></div>
+<details><summary>怎样理解两类预测和输入范围？</summary>
+<p>曲线固定其他条件，只改变钟点。卡片同时显示每小时的期望租赁次数和超过训练期上四分位门槛的概率。两个模型独立拟合，预测值可能给出不同信号。分类评分与阈值比较后产生标签，未做概率再校准。</p>
+<p>年份与节假日标记只进入次数模型。节假日在分类模型中归入非工作日。月份影响次数和注册高需求模型。气象使用同期实测值，情景只作历史模拟，极端组合和单站点调度需要额外数据。</p></details>
+</div>
+<div class="panel" hidden>
+<div class="title"><h1>谁在什么时间骑车？</h1><a href="../成员A/results/探索分析.html">打开完整探索分析 ↗</a></div>
+<section><h2>从原始记录到可用样本</h2><p>731 天共 17,379 个观测小时，日期与钟点无重复，逐小时分项和与每日总量通过核验。165 个缺失钟点不补零；22 个零湿度小时保留并标记。保留经核对的极端用量。原表天气 4 仅有 3 条，建模时与天气 3 合并。</p>
+<div class="pills" id="tabs"></div><figure><img id="explore" alt=""><figcaption id="caption"></figcaption></figure></section>
+<section><h2>雨雪对哪一类用户影响更大？</h2><p>全样本雨雪 1,422 小时，相较晴或少云，散客与注册用户的小时均值分别低 60.5% 和 41.9%。B 在 15,211 个小时上拟合后，降幅点估计为 47.2% 与 37.7%。样本范围有差异，组间差异未经正式检验。分类页另行展示超过门槛的赔率变化。</p></section>
+</div>
+<div class="panel" hidden>
+<div class="title"><h1>每小时会租多少次？</h1><a href="../成员B/results/成员B_计数回归分析.pdf">回归报告 ↗</a></div>
+<section><h2>从泊松到负二项</h2><p>对两类计数分别使用 log 链接。泊松的 Pearson χ² / df 明显大于 1，改用 NB2，方差为 μ + αμ²。M0 为日历气象主效应，M1 加入钟点，M2 再加入工作日与钟点交互。</p>
+<div id="compare"></div><p>按训练集 AIC、BIC、嵌套检验和验证 MAE 选择 M2。注册用户的验证 R² 明显上升，散客的 MAE 略降，但 RMSE 从 44.67 升到 51.61。</p><details><summary>嵌套模型检验及拟合诊断</summary><div id="diagnostics"></div></details></section>
+<section><h2>最终模型与测试表现</h2><p>训练与验证合计 15,211 小时重拟合。开发时查看过测试集的 M1/M2 对照，以下结果作探索性评估。</p><div id="testNB"></div>
+<p>注册用户 NB2 平均高估 18.81 次／小时，RMSE 略高于泊松。保留 NB2 的主要理由是过散布和推断需要。</p></section>
+<section><div class="line"><h2>调整后的次数比与 95% 置信区间</h2><a download href="../成员B/results/系数表_长表.csv">下载系数表 ↓</a></div>
+<p>保持其余条件相同，IRR = exp(β)。气象项为归一化值增加 0.1，雨雪以晴或少云为参照。HAC 标准误按观测顺序取 24 阶滞后，因缺时未必恰好相隔一天。</p><div id="irr"></div>
+<details><summary>查看全部系数与参照组</summary><p>参照组为 2011 年、1 月、非工作日、非节假日、0 时、晴或少云。工作日主效应仅对应 0 时，其他钟点需合并交互项解读。截距取指数是基准期望次数。</p><div id="allTerms"></div></details></section>
+</div>
+<div class="panel" hidden>
+<div class="title"><h1>高需求时段能识别出来吗？</h1><a download href="results/测试预测.csv">逐小时预测 ↓</a></div>
+<section><h2>逻辑回归 · 2012 年第四季度</h2><p>以训练期各目标的第 75 百分位为正类门槛。基础模型使用日型、钟点、天气、温湿度、风速和零湿度标记，扩展模型加入月份和工作日与钟点交互。2012 年第三季度按 F1 选择模型和阈值。查看首轮测试结果后扩大了阈值搜索范围。</p><div id="testLog"></div>
+<details><summary>验证集优化与混淆矩阵</summary><div id="valLog"></div><a download href="results/评估.csv">下载评估明细 ↓</a></details>
+<details><summary>气象因素与高需求赔率</summary><p>OR = exp(β)，表示控制其他条件后的赔率倍数。赔率为 p / (1 − p)，与 IRR 的含义不同。气象增量为 0.1，湿度比较限非零值。</p><div id="odds"></div><a download href="results/系数.csv">下载分类系数 ↓</a></details></section>
+<section><div class="line"><h2>概率校准检查</h2><a download href="results/概率校准.csv">下载校准结果 ↓</a></div><div id="summary"></div>
+<p>注册用户模型能较好地区分高低需求，但平均概率低于实际发生率。Brier 是概率与标签的均方差，ECE 是按各箱小时数加权的绝对校准误差。两者均越低越好。</p>
+<div class="pills" id="calTabs"></div><div id="calibration"></div><a download href="results/校准分箱.csv">分箱数据 ↓</a></section>
+<section><div class="line"><h2>散客推广候选规则</h2><a download href="results/联合筛选.csv">下载联合评估 ↓</a></div><div id="joint"></div></section>
+</div>
 </main>
-<footer>数据来源 · Fanaee-T (2013) / UCI Bike Sharing / CC BY 4.0　历史情景分析，无法估计促销增量。</footer>
-<script>
-const [models,rows]=DATA_HERE
-const q=s=>document.querySelector(s)
-q('nav').innerHTML=['情景预测','数据探索','分类评估','次数回归'].map((s,i)=>'<button onclick="tab('+i+')">'+s+'</button>').join(' ')
-function tab(i){document.querySelectorAll('main>div').forEach((x,j)=>x.hidden=i!==j);document.querySelectorAll('nav button').forEach((x,j)=>x.className=i===j?'active':'')}
-tab(0)
-const range=(n,start)=>Array.from({length:n},(_,i)=>i+start)
-q('form').innerHTML=[['月份',range(12,1)],['小时',range(24,0)],['日型',['非工作日','工作日']],['天气',['晴或少云','雾或多云','雨雪']],['气温',60],['湿度',55],['风速',15]].map(([k,v])=>'<label>'+k+(typeof v==='number'?'<output>'+v+'</output><input type=range min=0 max=100 value='+v+'>':'<select>'+v.map(s=>'<option>'+s+'</option>').join('')+'</select>')+'</label>').join('')
-const controls=[...q('form').elements].filter(x=>x.tagName!='OUTPUT')
-function preset(h,w,r=1){[6,h,w,r-1].forEach((x,i)=>controls[i].selectedIndex=x);update()}
-function predict(m,h,w,r,temp,hum,wind,month){
-let x={intercept:1,work:w,mist:+(r===1),rain:+(r===2),temp:temp/10,humidity:hum/10,wind:wind/10,zero:+(!hum),['h'+h]:1,['w'+h]:w,['m'+month]:1}
-return 1/(1+Math.exp(-Object.entries(m.b).reduce((z,[k,b])=>z+b*(x[k]||0),0)))}
-function update(){
-const [month,h,w,r,t,u,v]=controls.map(x=>x.tagName==='SELECT'?x.selectedIndex:+x.value)
-document.querySelectorAll('output').forEach((x,i)=>x.value=[t,u,v][i])
-let flags=[]
-q('#cards').innerHTML=Object.entries(models).map(([k,m])=>{
-let p=predict(m,h,w,r,t,u,v,month+1),high=p>=m.t
-flags.push(high)
-return '<article>'+k+' ≥ '+(m.cut<1?(100*m.cut).toFixed(2)+'%':m.cut+' 次')+'<strong>'+(100*p).toFixed(1)+'%</strong>达标概率 · 阈值 '+Math.round(m.t*100)+'%<p>'+(high?'预测达标':'预测未达标')+'</p></article>'}).join('')
-q('#tip').textContent=(flags[1]?'建议检查通勤备车。':'')+(flags[0]&&flags[2]?'可列入散客推广试验候选。':'散客量与占比未同时达标。')+' 占比模型测试召回约 38%，仅供辅助。极端输入可能超出历史支持范围。'}
-q('form').oninput=update
-preset(8,1)
-function table(a){return '<table>'+a.map(row=>'<tr>'+row.map(v=>'<td>'+String(v).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</td>').join('')+'</tr>').join('')+'</table>'}
-let keys=Object.keys(rows[0]).filter(k=>k!='界值')
-q('#scores').innerHTML=table([keys,...rows.map(o=>keys.map(k=>typeof o[k]=='number'&&!Number.isInteger(o[k])?o[k].toFixed(3):o[k]))])
-q('#odds').innerHTML=table([['变量',...Object.keys(models)],...[['雨雪 vs 晴或少云','rain'],['气温','temp'],['湿度','humidity'],['风速','wind']].map(([s,k])=>[s,...Object.values(models).map(m=>Math.exp(m.b[k]).toFixed(3))])])
-q('#plots').innerHTML=['01_小时曲线','02_日型分布','03_天气分布','04_气象相关'].map(s=>'<img alt="'+s+'" src="../成员A/results/'+s+'.png">').join('')
-async function loadTable(f){if(f)q('#reg').innerHTML=table((await f.text()).trim().split(/\r?\n/).map(s=>s.split(',')))}
-</script></html>
-
+<footer class="wrap">Fanaee-T · UCI Bike Sharing · CC BY 4.0　/　2011.01 – 2012.12　/　小时聚合记录　·　训练截至 2012 年 6 月，第三季度验证，第四季度测试</footer>
+<script id="data" type="application/json">DATA_HERE</script>
+<script>{{model.js}}</script>
+<script>{{ui.js}}</script></body></html>

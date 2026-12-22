@@ -1,5 +1,5 @@
 from pathlib import Path
-import json
+from dashboard import build
 import numpy as np
 import pandas as pd
 
@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 out=root/'results'
 out.mkdir(exist_ok=True)
 d=pd.read_csv(root.parent/'成员A/data/hour_clean.csv')
+assert pd.to_datetime(d.timestamp).is_monotonic_increasing
 assert not d.duplicated(['dteday','hr']).any() and not d.isna().any().any()
 assert (d.casual+d.registered==d.cnt).all() and d.cnt.min()>0
 train=d.dteday<'2012-07'
@@ -70,7 +71,4 @@ for key,s in [('散客',d.casual),('注册',d.registered),('散客占比',d.casu
 pd.DataFrame(rows).to_csv(out/'评估.csv',index=False,encoding='utf-8-sig')
 d.loc[test,['timestamp',*d.columns[-6:]]].to_csv(out/'测试预测.csv',index=False,encoding='utf-8-sig')
 pd.DataFrame({k:v['b'] for k,v in models.items()}).to_csv(out/'系数.csv',encoding='utf-8-sig')
-payload=json.dumps([models,rows],ensure_ascii=False,default=float)
-template=(root/'code/template.html').read_text(encoding='utf8')
-(root/'单车需求.html').write_text(template.replace('DATA_HERE',payload),encoding='utf8')
-
+build(root, d, test, models, rows)

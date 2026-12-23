@@ -1,5 +1,5 @@
 {
-  "method": "fixed-alpha NB2 M2; observed-information inverse times hourly score; paired score difference; Bartlett HAC",
+  "method": "two-sided Wald test using paired HAC standard errors; fixed-alpha NB2 M2; observed-information inverse times hourly score; Bartlett HAC",
   "n_fit": 15211,
   "lags_rows": [
     24,
@@ -11,8 +11,20 @@
     "registered": 0.08449472076805503
   },
   "score_sum_max_abs": {
-    "casual": 0.0016579540153998096,
-    "registered": 0.0031230739441525657
+    "casual": 0.0016579540086212319,
+    "registered": 0.003123073943939403
+  },
+  "validation": {
+    "reference": "全样本预测.csv",
+    "rows_checked": 17379,
+    "casual": {
+      "actual_all_match": true,
+      "max_abs_pred_diff": 0.0
+    },
+    "registered": {
+      "actual_all_match": true,
+      "max_abs_pred_diff": 0.0
+    }
   },
   "note": "HAC(24) 的 24 是按观测顺序的 24 阶滞后，不是精确 24 个自然小时；缺时会使部分 24 行间隔超过 24 小时。",
   "rows": [
@@ -25,14 +37,14 @@
       "散客IRR": 0.5278449881506267,
       "注册IRR": 0.62268568186393,
       "IRR比值_散客除以注册": 0.8476909033311804,
-      "SE_HAC24": 0.029072777399637827,
+      "SE_HAC24": 0.029072777399637813,
       "CI下限_HAC24": 0.8007376976630444,
-      "CI上限_HAC24": 0.8973973246015646,
-      "p_HAC24": 1.3185742629008513e-08,
-      "SE_HAC168": 0.030659326947746854,
+      "CI上限_HAC24": 0.8973973246015645,
+      "p_HAC24": 1.3185742629008323e-08,
+      "SE_HAC168": 0.030659326947746843,
       "CI下限_HAC168": 0.7982515614936077,
       "CI上限_HAC168": 0.9001922479749347,
-      "p_HAC168": 7.064413519806531e-08,
+      "p_HAC168": 7.064413519806466e-08,
       "n_fit": 15211,
       "lag_unit": "obs_row"
     },
@@ -45,14 +57,14 @@
       "散客IRR": 1.2776804721980444,
       "注册IRR": 1.0943593151192816,
       "IRR比值_散客除以注册": 1.1675145946546643,
-      "SE_HAC24": 0.014189186825800155,
+      "SE_HAC24": 0.014189186825800145,
       "CI下限_HAC24": 1.1354924177417904,
       "CI上限_HAC24": 1.2004398333566066,
-      "p_HAC24": 9.755988042595587e-28,
-      "SE_HAC168": 0.019875792200784816,
+      "p_HAC24": 9.755988042594753e-28,
+      "SE_HAC168": 0.019875792200784805,
       "CI下限_HAC168": 1.1229067755403817,
       "CI上限_HAC168": 1.2138944731860568,
-      "p_HAC168": 6.582450372530713e-15,
+      "p_HAC168": 6.582450372530454e-15,
       "n_fit": 15211,
       "lag_unit": "obs_row"
     }

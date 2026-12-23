@@ -23,7 +23,7 @@ python -B code/train.py
 node code/check.cjs
 ```
 
-`train.py` 重新拟合三套逻辑回归并比较基础与扩展特征。`dashboard.py` 使用训练期确定的标签及验证期选出的模型、阈值，在测试期计算校准和推广指标，读取 A 的清洗表与 B 的结果，生成 HTML。每次修改模板、样式、脚本或任一模型后都要重新生成。B 参数和关联结果由 [B 的训练流程](../成员B/README.md) 提供，C 不重新估计负二项回归。
+`train.py` 是构建入口。它重新拟合三套逻辑回归，比较基础与扩展特征，再调用 `dashboard.build`，计算测试期校准和推广指标，读取 A 的清洗表与 B 的结果，生成 HTML。修改模板、样式、脚本或任一模型后请重新运行 `train.py`。单独执行 `dashboard.py` 不会生成页面。B 参数和关联结果由 [B 的训练流程](../成员B/README.md) 提供，C 不重新估计负二项回归。
 
 - A 提供 `data/hour_clean.csv`、探索网页及四图。小时缺口不补零，零湿度保留标记，天气 3 和 4 合并。
 - B 提供 `results/模型参数.json`、全样本预测及拟合与诊断表。构建时按时间戳和目标次数核对 A/B 记录。网页从系数直接计算，按 UCI 归一化气象值乘 10 进入模型。
@@ -31,4 +31,25 @@ node code/check.cjs
 
 可选的浏览器自动化检查需要 Playwright 和 Edge。可在独立环境中安装 Playwright，确保 Node 能解析该模块后执行 `node code/browser-check.cjs`。也可传入解压后的 HTML 路径和截图目录作为两个参数。浏览器检查与日常演示相互独立。
 
-数据来自 Fanaee-T (2013) [UCI Bike Sharing](https://doi.org/10.24432/C5W894)，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可共享。AI 辅助代码实现、统计核查、网页测试与讲稿起草。
+## 复算总报告表 9、10、12
+
+已下载完整仓库时可以直接使用随附的 A、B、C 数据与结果。以下命令均在**仓库根目录**执行。仅复算这三张表需要 Python 3.10+、NumPy 和 pandas。
+
+```sh
+python -m pip install numpy pandas
+python -B 成员C/code/组间对比.py
+python -B 成员C/code/分时调度统计.py
+python -B 成员C/code/筛选对照.py
+```
+
+每个脚本都可以额外接收仓库根目录作为第一个参数，输出写入该仓库的 `成员C/results/`。全流程重建时，先按 [A](../成员A/README.md) 和 [B](../成员B/README.md) 的复现说明分别安装依赖、运行 `analyze.py` 和 `train_regression.py`，再运行 `python -B 成员C/code/train.py` 和上面三个脚本。A 与 B 的依赖版本不同，建议分开安装。用 `node 成员C/code/check.cjs` 验收网页。
+
+| 总报告 | 复核依据与结果 |
+|---|---|
+| [表 9 组间对比](results/组间对比.csv) | 组长根据 A 的清洗表和 B 的 M2 参数独立复核。核对时间戳、两组实际次数、重算预测与各组标准误后，对逐时影响函数作配对差，用 HAC 标准误执行双侧 Wald 检验。前两行对应正文，后两行对应附录。24 和 168 均表示观测行数。 |
+| [表 10 分时调度统计](results/分时调度统计.csv) | 取“全样本”中三类天气的 18 行，均值四舍五入到一位小数，括号内为观测小时数。“全部”行用于计算租赁占比，分母为该时段总租赁次数。时段不含结束时刻。另列第四季度作为对照。 |
+| [表 12 筛选对照](results/筛选对照.csv) | 用训练期分位数重建双达标标签，沿用评估表中的概率阈值。首行为全部 2,168 个小时的基准，后三行按同一组 183 个达标小时比较。联合结果应与 [联合筛选](results/联合筛选.csv) 一致。 |
+
+这些对照用于复核报告。计数模型开发时曾查看测试期 M1 与 M2 的误差，分类模型查看首轮测试结果后扩大了验证集上的阈值搜索范围。第四季度数据用于回顾性评估。
+
+数据来自 Fanaee-T (2013) [UCI Bike Sharing](https://doi.org/10.24432/C5W894)，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可共享。成员 C 使用 Codex 辅助代码实现、统计核查、网页测试、报告与讲稿起草。

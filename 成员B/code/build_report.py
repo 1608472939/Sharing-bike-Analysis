@@ -645,8 +645,9 @@ add_bullet(
     "train_regression.py：",
 )
 add_bullet(
-    "读取 模型参数.json 与 全样本预测.csv，先按时间戳核对实际值和重算预测值，再生成 组间系数差异.csv "
-    "与 组间系数差异_元数据.json；数据、参数或预测文件不匹配时在写文件前报错，不覆盖旧结果。",
+    "读取 模型参数.json 与 全样本预测.csv；先检查两组 alpha 为有限正数、且按 target/model 唯一匹配 最终拟合优度.csv，"
+    "再按时间戳核对实际值和重算预测值，最后生成 组间系数差异.csv 与 组间系数差异_元数据.json。"
+    "alpha、数据、参数或预测文件不匹配时在写文件前报错，不覆盖旧结果。",
     "group_difference.py：",
 )
 add_bullet(

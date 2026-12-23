@@ -114,6 +114,70 @@ def validate_reference(
     return validation
 
 
+def validate_alpha(meta: dict) -> dict:
+    """在计算影响函数前核对两组 alpha：有限正数且与最终拟合表一致。"""
+    fit_path = OUT / "最终拟合优度.csv"
+    if not fit_path.exists():
+        raise FileNotFoundError(
+            "缺少 results/最终拟合优度.csv；请先运行 train_regression.py。"
+        )
+    fit = pd.read_csv(fit_path, encoding="utf-8-sig")
+    required = ["target", "model", "alpha"]
+    missing = [col for col in required if col not in fit.columns]
+    if missing:
+        raise ValueError(f"最终拟合优度.csv 缺少列：{missing}")
+
+    checked = {}
+    for target in TARGETS:
+        raw_alpha = meta["models"][target]["alpha"]
+        try:
+            alpha = float(raw_alpha)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"{target} 的 alpha 无法转为数值（原始值 {raw_alpha!r}）；"
+                "请重新运行 train_regression.py。"
+            ) from exc
+        if not np.isfinite(alpha) or alpha <= 0:
+            raise ValueError(
+                f"{target} 的 alpha 必须是有限正数（当前 {raw_alpha!r}）；"
+                "请重新运行 train_regression.py。"
+            )
+
+        matched = fit[
+            fit["target"].astype(str).eq(target)
+            & fit["model"].astype(str).eq(SELECTED[target])
+        ]
+        if len(matched) != 1:
+            raise ValueError(
+                f"最终拟合优度.csv 中 target={target!r}、model={SELECTED[target]!r} "
+                f"应唯一对应一行，实际 {len(matched)} 行。"
+            )
+        raw_ref = matched.iloc[0]["alpha"]
+        try:
+            reference_alpha = float(raw_ref)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"最终拟合优度.csv 中 {target} 的 alpha 无法转为数值（{raw_ref!r}）。"
+            ) from exc
+        if not np.isfinite(reference_alpha) or reference_alpha <= 0:
+            raise ValueError(
+                f"最终拟合优度.csv 中 {target} 的 alpha 必须是有限正数（{raw_ref!r}）。"
+            )
+        if not np.isclose(alpha, reference_alpha, rtol=1e-8, atol=1e-12):
+            raise ValueError(
+                f"{target} 的 alpha={alpha:.12g} 与最终拟合优度.csv 中的 "
+                f"{reference_alpha:.12g} 不一致（rtol=1e-8, atol=1e-12）；"
+                "模型参数.json 与最终拟合结果不匹配，请重新运行 train_regression.py。"
+            )
+        checked[target] = float(alpha)
+    return {
+        "source": fit_path.name,
+        "rtol": 1e-8,
+        "atol": 1e-12,
+        "alpha": checked,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", default=None, help="hour_clean.csv 或 hour.csv 的路径")
@@ -128,6 +192,7 @@ def main() -> None:
     meta = json.loads((OUT / "模型参数.json").read_text(encoding="utf-8"))
     if meta.get("selected_model") != SELECTED:
         raise ValueError("模型参数.json 中的选中模型与 train_regression.py 不一致")
+    alpha_validation = validate_alpha(meta)
 
     models = {}
     for target in TARGETS:
@@ -218,6 +283,7 @@ def main() -> None:
             t: models[t]["score_sum_max_abs"] for t in TARGETS
         },
         "validation": validation,
+        "alpha_validation": alpha_validation,
         "note": "HAC(24) 的 24 是按观测顺序的 24 阶滞后，不是精确 24 个自然小时；缺时会使部分 24 行间隔超过 24 小时。",
         "rows": rows,
     }

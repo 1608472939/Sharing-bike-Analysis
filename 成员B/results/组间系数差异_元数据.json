@@ -26,6 +26,15 @@
       "max_abs_pred_diff": 0.0
     }
   },
+  "alpha_validation": {
+    "source": "最终拟合优度.csv",
+    "rtol": 1e-08,
+    "atol": 1e-12,
+    "alpha": {
+      "casual": 0.22108445910296512,
+      "registered": 0.08449472076805503
+    }
+  },
   "note": "HAC(24) 的 24 是按观测顺序的 24 阶滞后，不是精确 24 个自然小时；缺时会使部分 24 行间隔超过 24 小时。",
   "rows": [
     {

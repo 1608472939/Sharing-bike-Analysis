@@ -181,7 +181,7 @@ python code/group_difference.py --data ../成员A/data/hour_clean.csv
 
 默认优先读取仓库中的 `../成员A/data/hour_clean.csv`；若找不到，再尝试本目录 `data/hour_clean.csv` 或原始 `hour.csv`。若使用原始 `hour.csv`，脚本会补齐 `timestamp` 和 `humidity_zero` 并做同样的核对。
 
-`group_difference.py` 在写文件前会用时间戳核对 `全样本预测.csv` 中的实际值、重算预测值与当前数据；数据、`模型参数.json`、预测文件任何一处不匹配都会报错，不会覆盖已有结果。若换了数据，应先重跑 `train_regression.py`，再运行本脚本。
+`group_difference.py` 在计算前先核对两组 `alpha`：必须都是有限正数，并按 `target` 与 `model` 从 `最终拟合优度.csv` 取唯一对应行，与 `alpha` 列按 `rtol=1e-8, atol=1e-12` 比对；`NaN`、非正数、重复行或错配会直接报错。写文件前还会用时间戳核对 `全样本预测.csv` 中的实际值、重算预测值与当前数据；数据、`模型参数.json`、预测文件任何一处不匹配都会报错，不会覆盖已有结果。若换了数据，应先重跑 `train_regression.py`，再运行本脚本。
 
 输出全部在 `results/`：
 

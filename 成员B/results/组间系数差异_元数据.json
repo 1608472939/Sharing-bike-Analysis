@@ -1,0 +1,81 @@
+{
+  "method": "two-sided Wald test using paired HAC standard errors; fixed-alpha NB2 M2; observed-information inverse times hourly score; Bartlett HAC",
+  "n_fit": 15211,
+  "lags_rows": [
+    24,
+    168
+  ],
+  "cov_type": "observed information, influence-function HAC",
+  "alpha": {
+    "casual": 0.22108445910296512,
+    "registered": 0.08449472076805503
+  },
+  "score_sum_max_abs": {
+    "casual": 0.0016579540086212319,
+    "registered": 0.003123073943939403
+  },
+  "validation": {
+    "reference": "全样本预测.csv",
+    "rows_checked": 17379,
+    "casual": {
+      "actual_all_match": true,
+      "max_abs_pred_diff": 0.0
+    },
+    "registered": {
+      "actual_all_match": true,
+      "max_abs_pred_diff": 0.0
+    }
+  },
+  "alpha_validation": {
+    "source": "最终拟合优度.csv",
+    "rtol": 1e-08,
+    "atol": 1e-12,
+    "alpha": {
+      "casual": 0.22108445910296512,
+      "registered": 0.08449472076805503
+    }
+  },
+  "note": "HAC(24) 的 24 是按观测顺序的 24 阶滞后，不是精确 24 个自然小时；缺时会使部分 24 行间隔超过 24 小时。",
+  "rows": [
+    {
+      "因素": "雨雪相对晴或少云",
+      "term": "C(weather3)[T.3]",
+      "散客beta": -0.6389526214278706,
+      "注册beta": -0.47371341100237463,
+      "delta_beta": -0.16523921042549594,
+      "散客IRR": 0.5278449881506267,
+      "注册IRR": 0.62268568186393,
+      "IRR比值_散客除以注册": 0.8476909033311804,
+      "SE_HAC24": 0.029072777399637813,
+      "CI下限_HAC24": 0.8007376976630444,
+      "CI上限_HAC24": 0.8973973246015645,
+      "p_HAC24": 1.3185742629008323e-08,
+      "SE_HAC168": 0.030659326947746843,
+      "CI下限_HAC168": 0.7982515614936077,
+      "CI上限_HAC168": 0.9001922479749347,
+      "p_HAC168": 7.064413519806466e-08,
+      "n_fit": 15211,
+      "lag_unit": "obs_row"
+    },
+    {
+      "因素": "归一化气温升高 0.1",
+      "term": "temp10",
+      "散客beta": 0.24504630294042465,
+      "注册beta": 0.09016909168277025,
+      "delta_beta": 0.1548772112576544,
+      "散客IRR": 1.2776804721980444,
+      "注册IRR": 1.0943593151192816,
+      "IRR比值_散客除以注册": 1.1675145946546643,
+      "SE_HAC24": 0.014189186825800145,
+      "CI下限_HAC24": 1.1354924177417904,
+      "CI上限_HAC24": 1.2004398333566066,
+      "p_HAC24": 9.755988042594753e-28,
+      "SE_HAC168": 0.019875792200784805,
+      "CI下限_HAC168": 1.1229067755403817,
+      "CI上限_HAC168": 1.2138944731860568,
+      "p_HAC168": 6.582450372530454e-15,
+      "n_fit": 15211,
+      "lag_unit": "obs_row"
+    }
+  ]
+}

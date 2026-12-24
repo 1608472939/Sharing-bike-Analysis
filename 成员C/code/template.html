@@ -40,7 +40,12 @@
 <div class="title"><h1>谁在什么时间骑车？</h1><a href="../成员A/results/探索分析.html">打开完整探索分析 ↗</a></div>
 <section><h2>从原始记录到可用样本</h2><p>731 天共 17,379 个观测小时，日期与钟点无重复，逐小时分项和与每日总量通过核验。165 个缺失钟点不补零；22 个零湿度小时保留并标记。保留经核对的极端用量。原表天气 4 仅有 3 条，建模时与天气 3 合并。</p>
 <div class="pills" id="tabs"></div><figure><img id="explore" alt=""><figcaption id="caption"></figcaption></figure></section>
-<section><h2>雨雪对哪一类用户影响更大？</h2><p>全样本雨雪 1,422 小时，相较晴或少云，散客与注册用户的小时均值分别低 60.5% 和 41.9%。B 在 15,211 个小时上拟合后，降幅点估计为 47.2% 与 37.7%。样本范围有差异，组间差异未经正式检验。分类页另行展示超过门槛的赔率变化。</p></section>
+<section id="rainComparison">
+<div class="line"><h2>雨雪时，哪类用户的租赁量降幅更大？</h2><a download href="../成员B/results/组间系数差异.csv">下载组间检验表 ↓</a></div>
+<p><strong>原始均值</strong>　全样本中有 1,422 个雨雪小时。与晴或少云相比，散客和注册用户的小时平均租赁量分别低 60.5% 和 41.9%。</p>
+<p><strong>调整后</strong>　{{rain_result}}</p>
+<p class="muted">上述检验比较的是预期租赁次数的相对变化。分类评估中的优势比衡量达到各自高需求界值的优势变化。</p>
+</section>
 </div>
 <div class="panel" hidden>
 <div class="title"><h1>每小时会租多少次？</h1><a href="../成员B/results/成员B_计数回归分析.pdf">回归报告 ↗</a></div>

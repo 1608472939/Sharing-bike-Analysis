@@ -30,7 +30,13 @@ async function run(){
       await loc('.presets button').nth(i).click()
       assert.equal(await loc('#hour').inputValue(),['8','14','17'][i])
       console.log((await loc('#metrics').innerText()).split('\n').join(' '))
-      if(i===1)assert.match(await loc('#metrics').innerText(),/144\.7/)
+      if(i===1){
+        assert.match(await loc('#metrics').innerText(),/144\.7/)
+        await loc('#weather').selectOption('3')
+        assert.equal(await loc('#hour').inputValue(),'14')
+        assert.match(await loc('#metrics').innerText(),/76\.4/)
+        assert.match(await loc('#advice').innerText(),/入选散客推广试验/)
+      }
     }
     await loc('#day').selectOption('2')
     await loc('#hum').press('Home')
@@ -38,6 +44,9 @@ async function run(){
     await loc('#plot svg').click({position:{x:40,y:60}})
     assert.equal(await loc('#hour').inputValue(),'0')
     await nav(1)
+    const rain=await loc('#rainComparison').innerText()
+    assert.match(rain,/47\.2% 和 37\.7%.*9\.5 个百分点/)
+    assert.match(rain,/0\.848.*\[0\.801, 0\.897\].*配对 Wald 检验/)
     for(let i=0;i<4;i++){
       await loc('#tabs button').nth(i).click()
       await loc('#explore').evaluate(img=>img.decode())
@@ -58,7 +67,7 @@ async function run(){
     await loc('#calTabs button').nth(1).click()
     await shot('分类评估')
     let total=0
-    for(const tab of [2,3]){
+    for(const tab of [1,2,3]){
       await nav(tab)
       for(const el of await loc('.panel:visible details summary').all())await el.click()
       for(const a of await loc('.panel:visible a[download]').all()){
@@ -70,7 +79,7 @@ async function run(){
         total++
       }
     }
-    assert.equal(total,7)
+    assert.equal(total,8)
     await page.setViewportSize({width:390,height:844})
     for(const i of [0,1,2,3]){
       await nav(i)
@@ -83,7 +92,7 @@ async function run(){
     // Chromium cancels the navigation for downloads. Exempt only files verified byte for byte.
     assert.deepEqual(failed.filter(url=>!verified.has(url)),[])
     assert.deepEqual(errors,[])
-    console.log('PASS: 4 pages, 3 presets, 4 images, 7 downloads, exploration link, mobile width')
+    console.log('PASS: 4 pages, 3 presets, 4 images, 8 downloads, paired test, exploration link, mobile width')
   } finally { await browser.close() }
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

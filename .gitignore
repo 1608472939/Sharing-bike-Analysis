@@ -1,0 +1,33 @@
+# Python environments, caches and test runs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+playwright-report/
+test-results/
+
+# Local configuration and temporary editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+.~lock.*#
+*.tmp
+*.log
+
+# Release videos and local course packaging
+*.mp4
+*.mov
+*.mkv
+/最终提交/
+/*（期末提交）.zip
+
+/补充复算材料/图5_逻辑回归优势比.png
